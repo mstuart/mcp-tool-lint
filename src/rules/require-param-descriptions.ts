@@ -10,7 +10,8 @@ export const requireParamDescriptions: Rule = {
     }
 
     for (const [paramName, paramDef] of Object.entries(properties)) {
-      if (!paramDef.description || paramDef.description.trim().length === 0) {
+      const description = paramDef?.description;
+      if (typeof description !== "string" || description.trim().length === 0) {
         issues.push({
           field: `inputSchema.properties.${paramName}.description`,
           message: `Parameter '${paramName}' has no description`,

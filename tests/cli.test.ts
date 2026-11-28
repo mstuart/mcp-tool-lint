@@ -92,6 +92,56 @@ describe("CLI", () => {
     );
   });
 
+  it("reports invalid tool entries without invoking the rules", () => {
+    const result = runCli(["--json", "-"], JSON.stringify([validTool, null]));
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.ok(
+      result.stderr.includes('Invalid tool definition at index 1 in "stdin"')
+    );
+    assert.ok(!result.stderr.includes("TypeError"));
+  });
+
+  it("still lints tools whose descriptions were omitted", () => {
+    const result = runCli(
+      ["--json", "-"],
+      JSON.stringify({ ...validTool, description: undefined })
+    );
+
+    assert.equal(result.status, 1);
+    assert.ok(result.stdout.includes("description-length"));
+    assert.equal(result.stderr, "");
+  });
+
+  it("reports a missing parameter description when its value is not a string", () => {
+    const tool = {
+      ...validTool,
+      inputSchema: {
+        ...validTool.inputSchema,
+        properties: { userId: { description: 42, type: "string" } },
+      },
+    };
+
+    const result = runCli(["--json", "-"], JSON.stringify(tool));
+
+    assert.equal(result.status, 0);
+    assert.ok(result.stdout.includes("require-param-descriptions"));
+    assert.ok(result.stdout.includes("Parameter 'userId' has no description"));
+    assert.equal(result.stderr, "");
+  });
+
+  it("rejects a second input path instead of silently ignoring it", () => {
+    const result = runCli(
+      ["-", "second.json", "--json"],
+      JSON.stringify(validTool)
+    );
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.includes("Expected a single input path"));
+  });
+
   it("reads JSON output from a file path", () => {
     const fixture = join(
       mkdtempSync(join(tmpdir(), "mcp-tool-lint-")),
