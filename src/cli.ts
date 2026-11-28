@@ -42,7 +42,11 @@ function getVersion(): string {
 
 function parseArgs(args: string[]): CliOptions {
   const json = args.includes("--json");
-  const fileArg = args.find((arg) => arg !== "--json");
+  const [fileArg, ...extraArgs] = args.filter((arg) => arg !== "--json");
+  if (extraArgs.length > 0) {
+    console.error(`${RED}Error: Expected a single input path${RESET}`);
+    process.exit(1);
+  }
   return { fileArg, json };
 }
 
@@ -68,6 +72,31 @@ function readInput(fileArg: string): { content: string; label: string } {
 
   const filePath = resolve(fileArg);
   return { content: readFileSync(filePath, "utf-8"), label: filePath };
+}
+
+function parseTool(value: unknown): McpToolDefinition | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return;
+  }
+
+  const { description, inputSchema, name } = value as Record<string, unknown>;
+  if (
+    typeof name !== "string" ||
+    (description !== undefined && typeof description !== "string") ||
+    !inputSchema ||
+    typeof inputSchema !== "object" ||
+    Array.isArray(inputSchema) ||
+    !("type" in inputSchema) ||
+    inputSchema.type !== "object"
+  ) {
+    return;
+  }
+
+  return {
+    description: description ?? "",
+    inputSchema: inputSchema as McpToolDefinition["inputSchema"],
+    name,
+  };
 }
 
 function getSummary(results: LintResult[]): {
@@ -161,7 +190,17 @@ function main(): void {
     process.exit(1);
   }
 
-  const tools: McpToolDefinition[] = Array.isArray(parsed) ? parsed : [parsed];
+  const entries: unknown[] = Array.isArray(parsed) ? parsed : [parsed];
+  const tools = entries.map((entry, index) => {
+    const tool = parseTool(entry);
+    if (!tool) {
+      console.error(
+        `${RED}Error: Invalid tool definition at index ${index} in "${input.label}"${RESET}`
+      );
+      process.exit(1);
+    }
+    return tool;
+  });
   const results = lintTools(tools);
   const summary = getSummary(results);
 
