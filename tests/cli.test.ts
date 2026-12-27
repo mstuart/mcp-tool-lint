@@ -57,6 +57,21 @@ describe("CLI", () => {
     assert.ok(result.stdout.includes("(0 issues)"));
   });
 
+  it("writes the full JSON report when stdout is a pipe", () => {
+    const tools = Array.from({ length: 1000 }, (_, index) => ({
+      ...validTool,
+      name: `get_${"record_".repeat(70)}${index}`,
+    }));
+    const result = runCli(["--json", "-"], JSON.stringify(tools));
+
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout) as {
+      results: Array<{ tool: string }>;
+    };
+    assert.equal(report.results.length, tools.length);
+    assert.equal(report.results.at(-1)?.tool, tools.at(-1)?.name);
+  });
+
   it("prints stable JSON output and preserves error exit semantics", () => {
     const result = runCli(
       ["--json", "-"],

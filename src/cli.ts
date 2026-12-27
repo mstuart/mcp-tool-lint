@@ -204,6 +204,8 @@ function main(): void {
   const results = lintTools(tools);
   const summary = getSummary(results);
 
+  process.exitCode = summary.passed ? 0 : 1;
+
   if (json) {
     console.log(
       JSON.stringify(
@@ -217,12 +219,10 @@ function main(): void {
         2
       )
     );
-    process.exit(summary.passed ? 0 : 1);
+    return;
   }
 
   printTextResults(results);
-
-  process.exit(summary.passed ? 0 : 1);
 }
 
 main();
