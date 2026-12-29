@@ -168,8 +168,9 @@ function main(): void {
 
   const { fileArg, json } = parseArgs(args);
   if (!fileArg) {
-    printHelp();
-    process.exit(0);
+    console.error(`${RED}Error: Expected an input path or - for stdin${RESET}`);
+    process.exitCode = 1;
+    return;
   }
 
   let input: { content: string; label: string };

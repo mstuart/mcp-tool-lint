@@ -146,6 +146,14 @@ describe("CLI", () => {
     assert.equal(result.stderr, "");
   });
 
+  it("rejects a JSON report request without an input path", () => {
+    const result = runCli(["--json"]);
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.includes("Expected an input path or - for stdin"));
+  });
+
   it("rejects a second input path instead of silently ignoring it", () => {
     const result = runCli(
       ["-", "second.json", "--json"],
