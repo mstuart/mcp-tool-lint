@@ -74,20 +74,35 @@ function readInput(fileArg: string): { content: string; label: string } {
   return { content: readFileSync(filePath, "utf-8"), label: filePath };
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function parseTool(value: unknown): McpToolDefinition | undefined {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!isObject(value)) {
     return;
   }
 
-  const { description, inputSchema, name } = value as Record<string, unknown>;
+  const { description, inputSchema, name } = value;
   if (
     typeof name !== "string" ||
     (description !== undefined && typeof description !== "string") ||
-    !inputSchema ||
-    typeof inputSchema !== "object" ||
-    Array.isArray(inputSchema) ||
-    !("type" in inputSchema) ||
+    !isObject(inputSchema) ||
     inputSchema.type !== "object"
+  ) {
+    return;
+  }
+
+  const { properties, required } = inputSchema;
+  if (properties !== undefined && !isObject(properties)) {
+    return;
+  }
+  if (
+    required !== undefined &&
+    !(
+      Array.isArray(required) &&
+      required.every((key) => typeof key === "string")
+    )
   ) {
     return;
   }

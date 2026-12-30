@@ -118,6 +118,26 @@ describe("CLI", () => {
     assert.ok(!result.stderr.includes("TypeError"));
   });
 
+  it("reports malformed schema properties and required lists as invalid input", () => {
+    for (const input of [{ properties: [] }, { required: [42] }]) {
+      const malformed = {
+        ...validTool,
+        inputSchema: { ...validTool.inputSchema, ...input },
+        name: "get_profile",
+      };
+      const result = runCli(
+        ["--json", "-"],
+        JSON.stringify([validTool, malformed])
+      );
+
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.ok(
+        result.stderr.includes('Invalid tool definition at index 1 in "stdin"')
+      );
+    }
+  });
+
   it("still lints tools whose descriptions were omitted", () => {
     const result = runCli(
       ["--json", "-"],
