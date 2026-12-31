@@ -40,9 +40,12 @@ function getVersion(): string {
     : "unknown";
 }
 
-function parseArgs(args: string[]): CliOptions {
-  const json = args.includes("--json");
-  const [fileArg, ...extraArgs] = args.filter((arg) => arg !== "--json");
+function parseArgs(options: string[], positionals: string[]): CliOptions {
+  const json = options.includes("--json");
+  const [fileArg, ...extraArgs] = [
+    ...options.filter((arg) => arg !== "--json"),
+    ...positionals,
+  ];
   if (extraArgs.length > 0) {
     console.error(`${RED}Error: Expected a single input path${RESET}`);
     process.exit(1);
@@ -54,7 +57,7 @@ function printHelp(): void {
   console.log(
     `${BOLD}mcp-tool-lint${RESET} - Static linter for MCP tool definitions\n`
   );
-  console.log("Usage: mcp-tool-lint [--json] <tools.json|->\n");
+  console.log("Usage: mcp-tool-lint [--json] [--] <tools.json|->\n");
   console.log("Options:");
   console.log("  --json         Print stable JSON output");
   console.log("  -h, --help     Show this help message");
@@ -62,7 +65,9 @@ function printHelp(): void {
   console.log(
     "The JSON input should contain a single tool object or an array of tool objects."
   );
-  console.log("Use - to read JSON from stdin.");
+  console.log(
+    "Use - for stdin or -- before a filename that looks like an option."
+  );
 }
 
 function readInput(fileArg: string): { content: string; label: string } {
@@ -170,18 +175,25 @@ function printTextResults(results: LintResult[]): void {
 
 function main(): void {
   const args = process.argv.slice(2);
+  const delimiter = args.indexOf("--");
+  const options = delimiter === -1 ? args : args.slice(0, delimiter);
+  const positionals = delimiter === -1 ? [] : args.slice(delimiter + 1);
 
-  if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
+  if (
+    args.length === 0 ||
+    options.includes("--help") ||
+    options.includes("-h")
+  ) {
     printHelp();
     process.exit(0);
   }
 
-  if (args.includes("--version") || args.includes("-v")) {
+  if (options.includes("--version") || options.includes("-v")) {
     console.log(getVersion());
     process.exit(0);
   }
 
-  const { fileArg, json } = parseArgs(args);
+  const { fileArg, json } = parseArgs(options, positionals);
   if (!fileArg) {
     console.error(`${RED}Error: Expected an input path or - for stdin${RESET}`);
     process.exitCode = 1;

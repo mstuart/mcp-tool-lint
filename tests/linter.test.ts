@@ -21,6 +21,17 @@ function makeTool(
 }
 
 describe("lintTool", () => {
+  it("compares a tool with a single peer", () => {
+    const tool = makeTool();
+    const peer = makeTool();
+    const duplicates = lintTool(tool, {}, [peer]).issues.filter(
+      (issue) => issue.rule === "no-duplicate-names"
+    );
+
+    assert.equal(duplicates.length, 1);
+    assert.equal(lintTool(tool, {}, [tool]).passed, true);
+  });
+
   it("returns no issues for a well-defined tool", () => {
     const tool = makeTool();
     const result = lintTool(tool);

@@ -4,7 +4,7 @@ export const noDuplicateNames: Rule = {
   check(tool: McpToolDefinition, allTools?: McpToolDefinition[]): LintIssue[] {
     const issues: LintIssue[] = [];
 
-    if (!allTools || allTools.length <= 1) {
+    if (!allTools) {
       return issues;
     }
 
