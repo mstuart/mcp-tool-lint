@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -183,6 +183,30 @@ describe("CLI", () => {
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
     assert.ok(result.stderr.includes("Expected a single input path"));
+  });
+
+  it("reads a flag-like filename after the options delimiter", (context) => {
+    const cwd = mkdtempSync(join(tmpdir(), "mcp-tool-lint-"));
+    context.after(() => rmSync(cwd, { force: true, recursive: true }));
+    const fixture = join(cwd, "--help");
+    writeFileSync(fixture, JSON.stringify(validTool));
+
+    const result = spawnSync(
+      process.execPath,
+      [cliPath, "--json", "--", "--help"],
+      {
+        cwd,
+        encoding: "utf-8",
+      }
+    );
+
+    assert.equal(result.status, 0);
+    const output = JSON.parse(result.stdout) as {
+      source: string;
+      summary: { passed: boolean };
+    };
+    assert.equal(output.source, fixture);
+    assert.equal(output.summary.passed, true);
   });
 
   it("reads JSON output from a file path", () => {
