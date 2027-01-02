@@ -209,6 +209,22 @@ describe("CLI", () => {
     assert.equal(output.summary.passed, true);
   });
 
+  it("rejects an unknown option before the options delimiter", (context) => {
+    const cwd = mkdtempSync(join(tmpdir(), "mcp-tool-lint-"));
+    context.after(() => rmSync(cwd, { force: true, recursive: true }));
+    const unknownOption = "--jsno";
+    writeFileSync(join(cwd, unknownOption), JSON.stringify(validTool));
+
+    const result = spawnSync(process.execPath, [cliPath, unknownOption], {
+      cwd,
+      encoding: "utf-8",
+    });
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.includes(`Unknown option: ${unknownOption}`));
+  });
+
   it("reads JSON output from a file path", () => {
     const fixture = join(
       mkdtempSync(join(tmpdir(), "mcp-tool-lint-")),
