@@ -42,10 +42,13 @@ function getVersion(): string {
 
 function parseArgs(options: string[], positionals: string[]): CliOptions {
   const json = options.includes("--json");
-  const [fileArg, ...extraArgs] = [
-    ...options.filter((arg) => arg !== "--json"),
-    ...positionals,
-  ];
+  const paths = options.filter((arg) => arg !== "--json");
+  const unknownOption = paths.find((arg) => arg !== "-" && arg.startsWith("-"));
+  if (unknownOption) {
+    console.error(`${RED}Error: Unknown option: ${unknownOption}${RESET}`);
+    process.exit(1);
+  }
+  const [fileArg, ...extraArgs] = [...paths, ...positionals];
   if (extraArgs.length > 0) {
     console.error(`${RED}Error: Expected a single input path${RESET}`);
     process.exit(1);
